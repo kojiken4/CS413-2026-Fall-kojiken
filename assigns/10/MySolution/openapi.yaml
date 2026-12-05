@@ -1,0 +1,1587 @@
+openapi: 3.1.0
+info:
+  title: LAMBDA-studio HTTP API
+  version: '1.0'
+  description: Same-origin studio API. Library and account mutations are committed to SQLite before success.
+    The session supplies the immutable owner ID. Cases inherit the collection owner. Names, capacity (500
+    live records) and list snapshots are scoped per account; cursors expire after 10 minutes or on eviction
+    or restart. Sessions are process-local with a 30-minute idle and 12-hour absolute expiry. See API.md
+    for browser flows and limits.
+servers:
+- url: http://127.0.0.1:8001
+paths:
+  /api/v1/health:
+    get:
+      operationId: getHealth
+      summary: Read service health
+      responses:
+        '200':
+          description: The service is healthy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security: []
+  /api/v1/programs:
+    get:
+      operationId: listPrograms
+      summary: List programs
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of full records in snapshot order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramPage'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - SessionCookie: []
+    post:
+      operationId: createProgram
+      summary: Create a program
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramWrite'
+            example:
+              name: Arithmetic
+              source: 6 * 7
+      responses:
+        '201':
+          description: The created program at revision 1.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramEnvelope'
+              example:
+                program:
+                  id: 9a5a8bfeaf8341b49b6f9341d7955320
+                  name: Arithmetic
+                  source: 6 * 7
+                  description: ''
+                  created_at: '2026-11-23T15:00:00Z'
+                  updated_at: '2026-11-23T15:00:00Z'
+                  revision: 1
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/CreateConflict'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/programs/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getProgram
+      summary: Read a program
+      responses:
+        '200':
+          description: The current program.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramEnvelope'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - SessionCookie: []
+    put:
+      operationId: updateProgram
+      summary: Update a program
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramWrite'
+      responses:
+        '200':
+          description: The updated program.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgramEnvelope'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/UpdateConflict'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+    delete:
+      operationId: deleteProgram
+      summary: Delete a program
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '204':
+          description: The program was deleted. No response body.
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/RevisionConflict'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/collections:
+    get:
+      operationId: listCollections
+      summary: List collections
+      parameters:
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: A page of full records in snapshot order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionPage'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - SessionCookie: []
+    post:
+      operationId: createCollection
+      summary: Create a collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionWrite'
+      responses:
+        '201':
+          description: The created collection at revision 1.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionEnvelope'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/CreateConflict'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/collections/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getCollection
+      summary: Read a collection
+      responses:
+        '200':
+          description: The current collection.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionEnvelope'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - SessionCookie: []
+    put:
+      operationId: updateCollection
+      summary: Update a collection
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionWrite'
+      responses:
+        '200':
+          description: The collection with updated metadata and its existing ordered cases.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionEnvelope'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/UpdateConflict'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+    delete:
+      operationId: deleteCollection
+      summary: Delete a collection
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '204':
+          description: The collection was deleted. No response body.
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/RevisionConflict'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/collections/{id}/cases:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      operationId: createCase
+      summary: Append a test case
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseWrite'
+      responses:
+        '201':
+          description: The collection with the new case appended.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionEnvelope'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/CaseCreateConflict'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/collections/{id}/cases/{case_id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - $ref: '#/components/parameters/CaseId'
+    put:
+      operationId: updateCase
+      summary: Replace a test case in place
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseWrite'
+      responses:
+        '200':
+          description: The updated collection with the case in its existing position.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionEnvelope'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/UpdateConflict'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+    delete:
+      operationId: deleteCase
+      summary: Delete a test case
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Origin'
+      responses:
+        '200':
+          description: The updated collection with remaining case order preserved.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionEnvelope'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/RevisionConflict'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - SessionCookie: []
+        CsrfHeader: []
+  /api/v1/auth/csrf:
+    get:
+      operationId: bootstrapCsrf
+      summary: Bootstrap or refresh CSRF
+      security: []
+      responses:
+        '200':
+          description: Token bound to current session or anonymous cookie context.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfToken'
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      description: Requires the configured Origin or, when absent, a same-origin browser signal via Referer
+        or Sec-Fetch-Site. A token lasts up to 15 minutes.
+  /api/v1/auth/register:
+    post:
+      operationId: register
+      summary: Register an account
+      security:
+      - AnonymousCsrfCookie: []
+        CsrfHeader: []
+      - SessionCookie: []
+        CsrfHeader: []
+      responses:
+        '202':
+          description: Generic acknowledgement for a new or existing username.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationAcknowledgement'
+              example:
+                message: If registration was accepted, you can now sign in.
+        '400':
+          $ref: '#/components/responses/PasswordValidation'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Registration'
+            example:
+              username: student
+              password: <password>
+      description: Anonymous or session CSRF context required. Duplicate valid submissions get the same
+        acknowledgement.
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      summary: Sign in
+      security:
+      - AnonymousCsrfCookie: []
+        CsrfHeader: []
+      - SessionCookie: []
+        CsrfHeader: []
+      responses:
+        '200':
+          description: New session and session-bound CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfToken'
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/InvalidCredentials'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+            example:
+              username: student
+              password: <password>
+      description: Anonymous or session CSRF context required.
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      summary: Sign out
+      security: &id001
+      - SessionCookie: []
+        CsrfHeader: []
+      responses:
+        '204':
+          description: Current session revoked and cookie cleared.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+  /api/v1/auth/me:
+    get:
+      operationId: currentAccount
+      summary: Read the current account
+      security:
+      - SessionCookie: []
+      responses:
+        '200':
+          description: Public account fields only.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/auth/password:
+    put:
+      operationId: changePassword
+      summary: Change the current password
+      security: *id001
+      responses:
+        '200':
+          description: Other sessions revoked; current session replaced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfToken'
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetCookie'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+        '400':
+          $ref: '#/components/responses/PasswordValidation'
+        '401':
+          description: Missing, invalid, expired, or revoked session, or incorrect current password.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/RequestTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      parameters:
+      - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+            example:
+              current_password: <current-password>
+              new_password: <new-password>
+  /rpc:
+    post:
+      operationId: lambdaRpc
+      summary: Call the public Assign07 LAMBDA3 service
+      description: Body up to 262,144 bytes, 8 calls per batch, and 16,384 UTF-8 source bytes per call.
+        Interpretation has a two-second deadline per call.
+      externalDocs:
+        description: Assign07 JSON-RPC methods, schemas, limits and examples
+        url: Assig07/RPC.md
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - &id002
+                $ref: '#/components/schemas/RpcRequest'
+              - type: array
+                minItems: 1
+                maxItems: 8
+                items: *id002
+            example:
+              jsonrpc: '2.0'
+              id: case-1
+              method: lambda.interpret
+              params:
+                source: 6 * 7
+      responses:
+        '200':
+          description: JSON-RPC result or error.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - &id003
+                  $ref: '#/components/schemas/RpcReply'
+                - type: array
+                  minItems: 1
+                  maxItems: 8
+                  items: *id003
+              example:
+                jsonrpc: '2.0'
+                id: case-1
+                result:
+                  type: sint
+                  value: '42'
+        '204':
+          description: Notifications produced no reply.
+        '413':
+          description: Body exceeds the HTTP byte limit.
+        '415':
+          description: Use application/json.
+components:
+  headers:
+    ETag:
+      description: The record's quoted decimal revision.
+      required: true
+      schema:
+        type: string
+        pattern: ^"[1-9][0-9]*"$
+        example: '"3"'
+    SetCookie:
+      description: Sets, rotates, or clears the host-only HttpOnly context or session cookie.
+      schema: &id007
+        type: string
+    NoStore:
+      description: Prevents caching the token response.
+      schema:
+        type: string
+        const: no-store
+    RetryAfter:
+      description: Seconds until the client throttle window ends.
+      schema:
+        type: integer
+        minimum: 1
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Opaque program or collection ID returned by the service.
+      schema:
+        $ref: '#/components/schemas/OpaqueId'
+    CaseId:
+      name: case_id
+      in: path
+      required: true
+      description: Opaque case ID returned for the parent collection.
+      schema:
+        $ref: '#/components/schemas/OpaqueId'
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Exact strong ETag for the existing program or collection. Case mutations use the collection's
+        ETag.
+      schema:
+        type: string
+        pattern: ^"[1-9][0-9]*"$
+        example: '"3"'
+    Limit:
+      name: limit
+      in: query
+      description: Initial page size, defaulting to 50. With a cursor, omit it to use the chain's size
+        or repeat that size.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+    Cursor:
+      name: cursor
+      in: query
+      description: Opaque next_cursor from the same account and resource type. A snapshot lasts 10 minutes
+        unless evicted sooner or the server restarts. Any invalid cursor gets the same 400 response.
+      schema:
+        type: string
+        minLength: 1
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uri
+      example: http://127.0.0.1:8001
+  schemas:
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          const: ok
+        version:
+          type: string
+          const: '1.0'
+      required:
+      - status
+      - version
+      additionalProperties: false
+    OpaqueId:
+      type: string
+      minLength: 1
+      description: A service-generated opaque ID.
+    Name:
+      type: string
+      minLength: 1
+      pattern: \S
+      description: Trimmed before case-sensitive uniqueness checking and storage.
+    Source:
+      type: string
+      minLength: 1
+      pattern: \S
+      maxLength: 16384
+      description: Nonblank LAMBDA source stored verbatim. The service enforces a maximum of 16,384 UTF-8
+        bytes.
+    Description:
+      type: string
+      maxLength: 2048
+    UtcTimestamp:
+      type: string
+      format: date-time
+      pattern: Z$
+    Revision:
+      type: integer
+      minimum: 1
+    ExpectedOutcome:
+      oneOf:
+      - type: object
+        properties:
+          kind:
+            const: value
+          value:
+            type: string
+        required:
+        - kind
+        - value
+        additionalProperties: false
+      - type: object
+        properties:
+          kind:
+            const: error
+          category:
+            enum:
+            - syntax
+            - type
+        required:
+        - kind
+        - category
+        additionalProperties: false
+    ProgramWrite:
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/Name'
+        source:
+          $ref: '#/components/schemas/Source'
+        description:
+          $ref: '#/components/schemas/Description'
+          default: ''
+      required:
+      - name
+      - source
+      additionalProperties: false
+    CollectionWrite:
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/Name'
+        description:
+          $ref: '#/components/schemas/Description'
+          default: ''
+      required:
+      - name
+      additionalProperties: false
+    CaseWrite:
+      type: object
+      properties:
+        name:
+          $ref: '#/components/schemas/Name'
+        source:
+          $ref: '#/components/schemas/Source'
+        expected:
+          $ref: '#/components/schemas/ExpectedOutcome'
+        description:
+          $ref: '#/components/schemas/Description'
+          default: ''
+      required:
+      - name
+      - source
+      - expected
+      additionalProperties: false
+    Program:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/OpaqueId'
+        name:
+          $ref: '#/components/schemas/Name'
+        source:
+          $ref: '#/components/schemas/Source'
+        description:
+          $ref: '#/components/schemas/Description'
+        created_at:
+          $ref: '#/components/schemas/UtcTimestamp'
+        updated_at:
+          $ref: '#/components/schemas/UtcTimestamp'
+        revision:
+          $ref: '#/components/schemas/Revision'
+      required:
+      - id
+      - name
+      - source
+      - description
+      - created_at
+      - updated_at
+      - revision
+      additionalProperties: false
+    Collection:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/OpaqueId'
+        name:
+          $ref: '#/components/schemas/Name'
+        description:
+          $ref: '#/components/schemas/Description'
+        created_at:
+          $ref: '#/components/schemas/UtcTimestamp'
+        updated_at:
+          $ref: '#/components/schemas/UtcTimestamp'
+        revision:
+          $ref: '#/components/schemas/Revision'
+        cases:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/Case'
+      required:
+      - id
+      - name
+      - description
+      - created_at
+      - updated_at
+      - revision
+      - cases
+      additionalProperties: false
+    Case:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/OpaqueId'
+        name:
+          $ref: '#/components/schemas/Name'
+        source:
+          $ref: '#/components/schemas/Source'
+        expected:
+          $ref: '#/components/schemas/ExpectedOutcome'
+        description:
+          $ref: '#/components/schemas/Description'
+      required:
+      - id
+      - name
+      - source
+      - expected
+      - description
+      additionalProperties: false
+    ProgramEnvelope:
+      type: object
+      properties:
+        program:
+          $ref: '#/components/schemas/Program'
+      required:
+      - program
+      additionalProperties: false
+    CollectionEnvelope:
+      type: object
+      properties:
+        collection:
+          $ref: '#/components/schemas/Collection'
+      required:
+      - collection
+      additionalProperties: false
+    ProgramPage:
+      type: object
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/Program'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+      required:
+      - items
+      - next_cursor
+      additionalProperties: false
+    CollectionPage:
+      type: object
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/Collection'
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+      required:
+      - items
+      - next_cursor
+      additionalProperties: false
+    RevisionConflictError:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+              - revision_conflict
+            message:
+              type: string
+              minLength: 1
+            current_revision:
+              $ref: '#/components/schemas/Revision'
+          required:
+          - code
+          - message
+          - current_revision
+          additionalProperties: false
+      required:
+      - error
+      additionalProperties: false
+    Account:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - username
+      properties:
+        id:
+          $ref: '#/components/schemas/OpaqueId'
+        username: &id004
+          type: string
+          description: Trimmed value must match [A-Za-z0-9][A-Za-z0-9_-]{2,31}; compared case-insensitively.
+    Credentials:
+      type: object
+      additionalProperties: false
+      required:
+      - username
+      - password
+      properties:
+        username: *id004
+        password: &id005
+          type: string
+          minLength: 1
+          maxLength: 256
+          writeOnly: true
+    Registration:
+      type: object
+      additionalProperties: false
+      required:
+      - username
+      - password
+      properties:
+        username: *id004
+        password: &id006
+          type: string
+          minLength: 15
+          maxLength: 256
+          writeOnly: true
+          description: NFC normalized for verification. New passwords must also pass the blocklist.
+    PasswordChange:
+      type: object
+      additionalProperties: false
+      required:
+      - current_password
+      - new_password
+      properties:
+        current_password: *id005
+        new_password: *id006
+    CsrfToken:
+      type: object
+      additionalProperties: false
+      required:
+      - csrf_token
+      properties:
+        csrf_token:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+    RegistrationAcknowledgement:
+      type: object
+      additionalProperties: false
+      required:
+      - message
+      properties:
+        message: *id007
+    ApiError:
+      type: object
+      additionalProperties: false
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required:
+          - code
+          - message
+          properties:
+            code: *id007
+            message: *id007
+    RpcRequest:
+      type: object
+      additionalProperties: true
+      required:
+      - jsonrpc
+      - method
+      - params
+      properties:
+        jsonrpc:
+          const: '2.0'
+        method: *id007
+        params:
+          type: object
+        id: &id008
+          type:
+          - string
+          - number
+          - 'null'
+    RpcReply:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - jsonrpc
+        - id
+        - result
+        properties:
+          jsonrpc:
+            const: '2.0'
+          id: *id008
+          result:
+            type: object
+      - type: object
+        additionalProperties: false
+        required:
+        - jsonrpc
+        - id
+        - error
+        properties:
+          jsonrpc:
+            const: '2.0'
+          id: *id008
+          error:
+            type: object
+            additionalProperties: false
+            required:
+            - code
+            - message
+            properties:
+              code:
+                type: integer
+              message: *id007
+              data:
+                type: object
+  responses:
+    InvalidRequest:
+      description: Malformed JSON or invalid fields or parameters.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - invalid_request
+                  message:
+                    type: string
+                    minLength: 1
+                required:
+                - code
+                - message
+                additionalProperties: false
+            required:
+            - error
+            additionalProperties: false
+    NotFound:
+      description: The target is absent or belongs to another account; both produce the same error.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - record_not_found
+                  message:
+                    type: string
+                    minLength: 1
+                required:
+                - code
+                - message
+                additionalProperties: false
+            required:
+            - error
+            additionalProperties: false
+          example:
+            error:
+              code: record_not_found
+              message: Program not found.
+    MethodNotAllowed:
+      description: The method is unsupported on this route.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - method_not_allowed
+                  message:
+                    type: string
+                    minLength: 1
+                required:
+                - code
+                - message
+                additionalProperties: false
+            required:
+            - error
+            additionalProperties: false
+      headers:
+        Allow:
+          required: true
+          schema:
+            type: string
+    RequestTooLarge:
+      description: The HTTP request body exceeds 262,144 bytes.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - request_too_large
+                  message:
+                    type: string
+                    minLength: 1
+                required:
+                - code
+                - message
+                additionalProperties: false
+            required:
+            - error
+            additionalProperties: false
+    UnsupportedMediaType:
+      description: The request must use application/json.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - unsupported_media_type
+                  message:
+                    type: string
+                    minLength: 1
+                required:
+                - code
+                - message
+                additionalProperties: false
+            required:
+            - error
+            additionalProperties: false
+    PreconditionRequired:
+      description: If-Match is required for the existing target.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - precondition_required
+                  message:
+                    type: string
+                    minLength: 1
+                required:
+                - code
+                - message
+                additionalProperties: false
+            required:
+            - error
+            additionalProperties: false
+    InternalError:
+      description: An unexpected server failure occurred.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - internal_error
+                  message:
+                    type: string
+                    minLength: 1
+                required:
+                - code
+                - message
+                additionalProperties: false
+            required:
+            - error
+            additionalProperties: false
+    CreateConflict:
+      description: The name is already in use or the addition exceeds capacity.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    enum:
+                    - duplicate_name
+                    - capacity_limit
+                  message:
+                    type: string
+                    minLength: 1
+                required:
+                - code
+                - message
+                additionalProperties: false
+            required:
+            - error
+            additionalProperties: false
+    UpdateConflict:
+      description: The supplied revision is stale or the name is already in use.
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - $ref: '#/components/schemas/RevisionConflictError'
+            - type: object
+              properties:
+                error:
+                  type: object
+                  properties:
+                    code:
+                      type: string
+                      enum:
+                      - duplicate_name
+                    message:
+                      type: string
+                      minLength: 1
+                  required:
+                  - code
+                  - message
+                  additionalProperties: false
+              required:
+              - error
+              additionalProperties: false
+    CaseCreateConflict:
+      description: The supplied collection revision is stale, the case name is already in use, or the
+        addition exceeds capacity.
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - $ref: '#/components/schemas/RevisionConflictError'
+            - type: object
+              properties:
+                error:
+                  type: object
+                  properties:
+                    code:
+                      type: string
+                      enum:
+                      - duplicate_name
+                      - capacity_limit
+                    message:
+                      type: string
+                      minLength: 1
+                  required:
+                  - code
+                  - message
+                  additionalProperties: false
+              required:
+              - error
+              additionalProperties: false
+    RevisionConflict:
+      description: The supplied revision is stale.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RevisionConflictError'
+    AuthenticationRequired:
+      description: Missing, invalid, expired, or revoked session.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error:
+              code: authentication_required
+              message: Sign in to continue.
+    InvalidCredentials:
+      description: Generic credential verification failure.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error:
+              code: invalid_credentials
+              message: Credentials could not be verified.
+    CsrfFailed:
+      description: Origin or CSRF check failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error:
+              code: csrf_failed
+              message: Request could not be verified.
+    RateLimited:
+      description: Client attempt limit reached.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            error:
+              code: rate_limited
+              message: Try again later.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+    PasswordValidation:
+      description: Invalid request fields, or a new password failed length or blocklist validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          examples:
+            invalidRequest:
+              value:
+                error:
+                  code: invalid_request
+                  message: The request is invalid.
+            passwordPolicy:
+              value:
+                error:
+                  code: password_policy
+                  message: Choose a longer password.
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: lambda_session
+      description: Loopback HTTP cookie. HTTPS uses __Host-lambda_session. HttpOnly; SameSite=Lax; Path=/;
+        Secure over HTTPS. No Domain.
+    CsrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: 43 unpadded base64url characters from csrf_token. Validated against the session or
+        anonymous context. Unsafe requests require the exact configured Origin.
+    AnonymousCsrfCookie:
+      type: apiKey
+      in: cookie
+      name: lambda_csrf_context
+      description: Anonymous context from the CSRF bootstrap. HTTPS uses __Host-lambda_csrf_context.
