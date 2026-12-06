@@ -15,6 +15,7 @@ from .pagination import Paginator, SnapshotLimits
 from .service import StorageService
 
 SCHEMA_VERSION = 1
+SCHEMA_PATH = Path(__file__).with_name("schema_v1.sql")
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,7 +40,7 @@ class SQLiteDatabase:
         with self.transaction(write=True) as connection:
             version = connection.execute("PRAGMA user_version").fetchone()[0]
             if version == 0:
-                connection.executescript(Path(__file__).with_name("schema_v1.sql").read_text(encoding="utf-8"))
+                connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
             elif version != SCHEMA_VERSION:
                 raise RuntimeError("Unsupported SQLite schema version.")
 

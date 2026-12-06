@@ -206,6 +206,8 @@ and enables foreign keys on every connection. Write transactions acquire
 the writer lock before reading data used for revision or capacity checks.
 Schema initialization runs in a transaction and records version `1` in
 `PRAGMA user_version`. Startup rejects a schema version it cannot read.
+Use the documented commands to check the live store, take a backup while
+the app is running, or restore with the app stopped. [Database backup and recovery](README.md#database-backup-and-recovery)
 
 ## Limits and pagination
 
