@@ -50,11 +50,10 @@ def _require_unique_name(
 
 class StorageService:
     def __init__(
-        self, store: Store, *, pages: Paginator[Program | Collection] | None = None,
-        owner_id: str | None = None,
+        self, store: Store, *, pages: Paginator[Program | Collection], owner_id: str,
     ) -> None:
         self._store = store
-        self._pages = pages if pages is not None else Paginator[Program | Collection]()
+        self._pages = pages
         self._owner_id = owner_id
 
     def list_programs(self, limit: int | None, cursor: str | None) -> tuple[tuple[Program, ...], str | None]:
@@ -230,5 +229,5 @@ class StorageService:
     def _require_record_space(self) -> None:
         if self._store.record_count() >= MAX_RECORDS:
             raise ApiError(
-                409, "capacity_limit", f"The live store can hold at most {MAX_RECORDS} records.",
+                409, "capacity_limit", f"An account can hold at most {MAX_RECORDS} live records.",
             )

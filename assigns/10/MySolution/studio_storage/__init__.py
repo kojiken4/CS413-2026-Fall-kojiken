@@ -1,1 +1,1 @@
-"""LAMBDA-studio in-memory storage service."""
+"""LAMBDA-studio account and library service."""

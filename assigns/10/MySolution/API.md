@@ -7,6 +7,11 @@ and Assign07 RPC share that origin. See [OpenAPI](openapi.yaml) for schemas
 and status codes and the [Assign07 RPC contract](Assig07/RPC.md) for the
 separate public `POST /rpc` endpoint.
 
+`LAMBDA_STUDIO_ORIGIN` sets the exact application origin and defaults to
+`http://127.0.0.1:8001`. Use that origin in the browser when running the
+default loopback server. `LAMBDA_STUDIO_DB` sets the SQLite file path. It
+defaults to `instance/studio.sqlite3` when running from `MySolution/`.
+
 Send request bodies as UTF-8 JSON with `Content-Type: application/json`.
 REST responses with bodies are JSON. A `204` has an empty body. API errors
 never redirect the browser to a sign-in page.
@@ -107,6 +112,7 @@ require CSRF and Origin checks. The server derives the owner from the session's
 immutable account ID. It does not accept an owner from the request. Cases
 belong to their parent collection. Requests for another owner's record
 return the same `404` as unknown records, before evaluating `If-Match`.
+Library responses use `Cache-Control: no-store`.
 The `If-Match` column identifies the record whose ETag the client must send.
 
 | Method and path | Request body or query | `If-Match` | Success |

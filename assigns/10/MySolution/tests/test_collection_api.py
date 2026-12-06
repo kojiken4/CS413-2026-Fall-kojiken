@@ -3,10 +3,11 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from threading import Barrier
-from unittest import TestCase
 from unittest.mock import patch
 
 from studio_storage import http
+
+from library_support import LibraryApiTestCase
 
 COLLECTIONS = "/api/v1/collections"
 PROGRAMS = "/api/v1/programs"
@@ -23,11 +24,7 @@ def case_fields(name, source="6 * 7", expected=VALUE):
     return {"name": name, "source": source, "expected": expected}
 
 
-class CollectionApiTests(TestCase):
-    def setUp(self):
-        self.app = http.create_app()
-        self.client = self.app.test_client()
-
+class CollectionApiTests(LibraryApiTestCase):
     def assert_error(self, response, status, code, *, current_revision=None):
         self.assertEqual(response.status_code, status, response.get_data(as_text=True))
         self.assertEqual(response.mimetype, "application/json")
@@ -287,7 +284,7 @@ class CollectionApiTests(TestCase):
         self.assertEqual(len(current["cases"]), 50)
         self.assertEqual(current["cases"][-1]["name"], "Extra")
 
-    def test_global_capacity_counts_cases_and_collection_deletion_frees_them(self):
+    def test_account_capacity_counts_cases_and_collection_deletion_frees_them(self):
         collection = self.append_case(self.create_collection("Cases"), "First")
         collection = self.append_case(collection, "Second")
         for index in range(497):
@@ -325,7 +322,7 @@ class CollectionApiTests(TestCase):
 
         def update(request):
             method, target, payload = request
-            return self.app.test_client().open(target, method=method, json=payload, headers=match_revision(1))
+            return self.signed_in_client().open(target, method=method, json=payload, headers=match_revision(1))
 
         with patch.object(http, "_read_json", side_effect=wait_before_reading):
             with ThreadPoolExecutor(max_workers=2) as workers:

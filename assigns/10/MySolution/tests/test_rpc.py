@@ -2,6 +2,8 @@
 
 import io
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from subprocess import TimeoutExpired
 from unittest import TestCase
 from unittest.mock import patch
@@ -16,7 +18,8 @@ def call(method, params, request_id="case-1"):
 
 class StudioRpcTests(TestCase):
     def setUp(self):
-        self.client = create_app().test_client()
+        directory = self.enterContext(TemporaryDirectory())
+        self.client = create_app(database_path=Path(directory) / "rpc.sqlite3").test_client()
 
     def test_public_rpc_and_studio_share_one_application(self):
         with self.client.get("/") as studio:

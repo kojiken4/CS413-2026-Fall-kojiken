@@ -11,8 +11,8 @@ from .http import create_app as create_storage_app
 WEB_ROOT = Path(__file__).with_name("web")
 
 
-def create_app() -> Flask:
-    app = create_storage_app()
+def create_app(*, database_path: Path | None = None, origin: str | None = None) -> Flask:
+    app = create_storage_app(database_path=database_path, origin=origin)
     app.register_blueprint(rpc_routes)
 
     @app.get("/")

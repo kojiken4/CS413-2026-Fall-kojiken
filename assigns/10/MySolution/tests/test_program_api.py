@@ -3,19 +3,16 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from threading import Barrier
-from unittest import TestCase
 from unittest.mock import patch
 
 from studio_storage import http
 
+from library_support import ORIGIN, LibraryApiTestCase
+
 PROGRAMS = "/api/v1/programs"
 
 
-class ProgramApiTests(TestCase):
-    def setUp(self):
-        self.app = http.create_app()
-        self.client = self.app.test_client()
-
+class ProgramApiTests(LibraryApiTestCase):
     def assert_error(self, response, status, code, *, current_revision=None):
         self.assertEqual(response.status_code, status)
         self.assertEqual(response.mimetype, "application/json")
@@ -198,7 +195,7 @@ class ProgramApiTests(TestCase):
         token = first["next_cursor"]
         self.assertIsInstance(token, str)
         repeated = self.client.get(PROGRAMS, query_string={"limit": 2}).get_json()
-        self.assertEqual(repeated, first)
+        self.assertEqual(repeated["items"], first["items"])
         for query in ({"cursor": token}, {"cursor": token, "limit": 2}):
             last = self.client.get(PROGRAMS, query_string=query).get_json()
             self.assertEqual([item["name"] for item in last["items"]], ["A"])
@@ -222,10 +219,11 @@ class ProgramApiTests(TestCase):
         self.assertEqual(last, {"items": [removed], "next_cursor": None})
         self.assertEqual(self.client.get(PROGRAMS).get_json(), {"items": [first, changed, added], "next_cursor": None})
 
-        fresh_service = http.create_app().test_client()
+        reopened = http.create_app(database_path=self.database_path, origin=ORIGIN)
+        fresh_service = self.signed_in_client(app=reopened)
         expired = fresh_service.get(PROGRAMS, query_string={"cursor": page["next_cursor"]})
         self.assert_error(expired, 400, "invalid_request")
-        self.assertEqual(fresh_service.get(PROGRAMS).get_json(), {"items": [], "next_cursor": None})
+        self.assertEqual(fresh_service.get(PROGRAMS).get_json(), {"items": [first, changed, added], "next_cursor": None})
 
     def test_default_page_size_and_capacity_recovery(self):
         records = [self.create_program(f"P {index}") for index in range(500)]
@@ -250,7 +248,7 @@ class ProgramApiTests(TestCase):
             return parse_program(payload)
 
         def update(source):
-            return self.app.test_client().put(path, headers={"If-Match": '"1"'}, json={
+            return self.signed_in_client().put(path, headers={"If-Match": '"1"'}, json={
                 "name": "Concurrent", "source": source,
             })
 

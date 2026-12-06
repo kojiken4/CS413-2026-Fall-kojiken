@@ -1,11 +1,6 @@
 """Check the actual browser headers and session cookie on an isolated auth app."""
 
-from pathlib import Path
 from secrets import token_urlsafe
-from tempfile import TemporaryDirectory
-from threading import Thread
-
-from werkzeug.serving import make_server
 
 from browser_support import StudioBrowserTestCase
 from studio_storage.api_http import create_api_app
@@ -15,21 +10,12 @@ from studio_storage.sqlite_store import SQLiteDatabase
 
 
 class AuthBootstrapBrowserTests(StudioBrowserTestCase):
-    def setUp(self):
-        directory = self.enterContext(TemporaryDirectory())
-        database = SQLiteDatabase(Path(directory) / "browser-auth.sqlite3")
+    def make_app(self):
         app = create_api_app()
+        database = SQLiteDatabase(self.database_path)
         app.add_url_rule("/", view_func=lambda: "<title>Authentication transport test</title>")
-        server = make_server("127.0.0.1", 0, app, threaded=True)
-        self.addCleanup(server.server_close)
-        self.url = f"http://127.0.0.1:{server.server_port}"
         app.register_blueprint(AuthHTTP(Authentication(database), self.url).routes)
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        self.addCleanup(thread.join, 5)
-        self.addCleanup(server.shutdown)
-        self.errors = []
-        self.addCleanup(self.assertEqual, self.errors, [])
+        return app
 
     def test_browser_bootstraps_without_explicit_origin_and_uses_http_only_session(self):
         page = self.page_in_new_context()

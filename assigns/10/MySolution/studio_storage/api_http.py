@@ -1,6 +1,7 @@
 """Shared JSON transport for the versioned API."""
 
 import json
+from collections.abc import Callable
 from typing import NoReturn
 
 from flask import Flask, Response, jsonify, request
@@ -43,7 +44,7 @@ def _error_response(error: ApiError) -> Response:
     return response
 
 
-def create_api_app() -> Flask:
+def create_api_app(*, authorize: Callable[[], None] | None = None) -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config.update(MAX_CONTENT_LENGTH=MAX_BODY_BYTES, PROVIDE_AUTOMATIC_OPTIONS=False)
     app.url_map.merge_slashes = False
@@ -52,6 +53,8 @@ def create_api_app() -> Flask:
     def enforce_api_body_limit() -> None:
         if request.url_rule is None or not request.path.startswith("/api/v1/"):
             return
+        if authorize is not None:
+            authorize()
         if request.content_length is not None:
             if request.content_length > MAX_BODY_BYTES:
                 raise RequestEntityTooLarge()

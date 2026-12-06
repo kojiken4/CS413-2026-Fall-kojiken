@@ -7,7 +7,7 @@ from browser_support import StudioBrowserTestCase
 
 class CollectionEditorTests(StudioBrowserTestCase):
     def open_studio(self):
-        page = self.page_in_new_context()
+        page = self.authenticated_page()
         page.goto(self.url)
         page.get_by_role("link", name="Test collections", exact=True).click()
         return page

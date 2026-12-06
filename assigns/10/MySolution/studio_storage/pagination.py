@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from .errors import invalid_request
 
-type Scope = tuple[str | None, str]
+type Scope = tuple[str, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,10 +33,9 @@ class _Cursor[Record]:
 
 
 class Paginator[Record]:
-    def __init__(self, limits: SnapshotLimits | None = None) -> None:
+    def __init__(self, limits: SnapshotLimits) -> None:
         self._limits = limits
         self._lock = Lock()
-        self._latest: dict[Scope, _Snapshot[Record]] = {}
         self._snapshots: dict[_Snapshot[Record], None] = {}
         self._cursors: dict[str, _Cursor[Record]] = {}
 
@@ -47,30 +46,22 @@ class Paginator[Record]:
             return items, None
         with self._lock:
             now = monotonic()
-            if self._limits is None:
-                # Retain the original Assign09 behavior for the in-memory baseline.
-                snapshot = self._latest.get(scope)
-                if snapshot is None or snapshot.items != items:
-                    snapshot = _Snapshot(scope, items, now)
-                    self._latest[scope] = snapshot
-            else:
-                self._expire(now, self._limits)
-                owner = scope[0]
-                owned = [snapshot for snapshot in self._snapshots if snapshot.scope[0] == owner]
-                if len(owned) >= self._limits.per_owner:
-                    self._evict(owned[0])
-                if len(self._snapshots) >= self._limits.total:
-                    self._evict(next(iter(self._snapshots)))
-                snapshot = _Snapshot(scope, items, now)
-                self._snapshots[snapshot] = None
+            self._expire(now, self._limits)
+            owner = scope[0]
+            owned = [snapshot for snapshot in self._snapshots if snapshot.scope[0] == owner]
+            if len(owned) >= self._limits.per_owner:
+                self._evict(owned[0])
+            if len(self._snapshots) >= self._limits.total:
+                self._evict(next(iter(self._snapshots)))
+            snapshot = _Snapshot(scope, items, now)
+            self._snapshots[snapshot] = None
             return self._page(snapshot, size, 0)
 
     def continue_page(
         self, scope: Scope, token: str, size: int | None,
     ) -> tuple[tuple[Record, ...], str | None]:
         with self._lock:
-            if self._limits is not None:
-                self._expire(monotonic(), self._limits)
+            self._expire(monotonic(), self._limits)
             cursor = self._cursors.get(token)
             if cursor is None or cursor.snapshot.scope != scope:
                 raise invalid_request("cursor is unknown for this resource.")

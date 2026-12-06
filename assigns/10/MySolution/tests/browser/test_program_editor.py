@@ -17,16 +17,16 @@ class ProgramEditorTests(StudioBrowserTestCase):
         expect(page.locator("#save-status")).to_have_text(text)
 
     def test_save_reopen_and_reload_after_a_conflict(self):
-        editor = self.page_in_new_context()
+        editor = self.authenticated_page()
         editor.goto(self.url)
-        expect(editor.get_by_text("Saved data is cleared when the storage service stops.")).to_be_visible()
+        expect(editor.get_by_text("Saved programs and collections survive an application restart.")).to_be_visible()
         expect(editor.get_by_text("No programs saved yet.")).to_be_visible()
         self.fill_program(editor, "Arithmetic", "6 * 7")
         self.expect_status(editor, "Unsaved changes")
         self.save_program(editor)
         self.expect_status(editor, "Saved · revision 1")
 
-        reopened = self.page_in_new_context()
+        reopened = self.authenticated_page()
         reopened.goto(self.url)
         reopened.get_by_role("button", name="Arithmetic", exact=True).click()
         expect(reopened.get_by_label("LAMBDA source")).to_have_value("6 * 7")
@@ -52,7 +52,7 @@ class ProgramEditorTests(StudioBrowserTestCase):
         expect(reopened.get_by_role("button", name="Reload server copy")).to_be_hidden()
 
     def test_validation_and_network_failure_preserve_the_draft(self):
-        page = self.page_in_new_context()
+        page = self.authenticated_page()
         page.goto(self.url)
         self.fill_program(page, "  ", "1")
         self.save_program(page)
@@ -77,12 +77,13 @@ class ProgramEditorTests(StudioBrowserTestCase):
         expect(page.get_by_label("LAMBDA source")).to_have_value("2")
 
     def test_list_follows_cursors_and_metadata_edits_preserve_stored_source(self):
-        page = self.page_in_new_context()
+        page = self.authenticated_page()
         api = f"{self.url}/api/v1/programs"
+        headers = self.csrf_headers(page)
         for index in range(50):
-            created = page.request.post(api, data={"name": f"Program {index:02}", "source": "1"})
+            created = page.request.post(api, headers=headers, data={"name": f"Program {index:02}", "source": "1"})
             self.assertEqual(created.status, 201)
-        created = page.request.post(api, data={"name": "Last program", "source": "1\r\n"})
+        created = page.request.post(api, headers=headers, data={"name": "Last program", "source": "1\r\n"})
         self.assertEqual(created.status, 201)
         program_id = created.json()["program"]["id"]
 

@@ -23,14 +23,14 @@ class CollectionRunTests(StudioBrowserTestCase):
         expect(page.locator("#collection-status")).to_have_text(f"Saved · revision {revision}")
 
     def test_program_reload_and_real_collection_run_continues_after_failures(self):
-        editor = self.page_in_new_context()
+        editor = self.authenticated_page()
         editor.goto(self.url)
         editor.get_by_label("Name", exact=True).fill("Product")
         editor.get_by_label("LAMBDA source").fill("6 * 7")
         editor.get_by_role("button", name="Save program").click()
         expect(editor.locator("#save-status")).to_have_text("Saved · revision 1")
 
-        page = self.page_in_new_context()
+        page = self.authenticated_page()
         page.goto(self.url)
         page.get_by_role("button", name="Product", exact=True).click()
         expect(page.get_by_label("LAMBDA source")).to_have_value("6 * 7")
@@ -55,7 +55,7 @@ class CollectionRunTests(StudioBrowserTestCase):
         ])
 
     def test_edit_during_run_keeps_original_case_source_and_id_on_result(self):
-        page = self.page_in_new_context()
+        page = self.authenticated_page()
         page.goto(self.url)
         self.open_collection(page)
         self.save_case(page, 2, "Original", "6 * 7", outcome="value", value="42")
@@ -91,7 +91,7 @@ class CollectionRunTests(StudioBrowserTestCase):
         expect(page.get_by_label("Case source")).to_have_value("0")
 
     def test_transport_failure_is_not_an_expected_error_and_run_continues(self):
-        page = self.page_in_new_context()
+        page = self.authenticated_page()
         page.goto(self.url)
         self.open_collection(page)
         self.save_case(page, 2, "Offline", "if then", outcome="syntax")
