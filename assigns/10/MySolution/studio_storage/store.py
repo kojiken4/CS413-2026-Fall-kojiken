@@ -10,7 +10,7 @@ from .models import Collection, Program
 class Store(Protocol):
     """Call record operations inside a transaction."""
 
-    def transaction(self) -> AbstractContextManager[object]: ...
+    def transaction(self, *, write: bool = False) -> AbstractContextManager[object]: ...
 
     def get_program(self, program_id: str) -> Program | None: ...
 
@@ -37,7 +37,7 @@ class MemoryStore:
         self._programs: dict[str, Program] = {}
         self._collections: dict[str, Collection] = {}
 
-    def transaction(self) -> AbstractContextManager[bool]:
+    def transaction(self, *, write: bool = False) -> AbstractContextManager[bool]:
         return self._lock
 
     def get_program(self, program_id: str) -> Program | None:

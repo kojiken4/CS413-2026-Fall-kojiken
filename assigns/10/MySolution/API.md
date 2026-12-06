@@ -166,6 +166,12 @@ before the service sends the response. Accounts, password verifiers, owner IDs,
 records, revisions, timestamps, and ordered cases survive restart. An interrupted
 transaction leaves either the complete prior or the complete new state.
 
+The SQLite store uses the `DELETE` rollback journal with `synchronous=EXTRA`
+and enables foreign keys on every connection. Write transactions acquire
+the writer lock before reading data used for revision or capacity checks.
+Schema initialization runs in a transaction and records version `1` in
+`PRAGMA user_version`. Startup rejects a schema version it cannot read.
+
 ## Limits and pagination
 
 | Limit | Value |

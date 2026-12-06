@@ -4,6 +4,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import replace
 from datetime import UTC, datetime
+from typing import cast
 from uuid import uuid4
 
 from .errors import ApiError, invalid_request
@@ -48,19 +49,26 @@ def _require_unique_name(
 
 
 class StorageService:
-    def __init__(self, store: Store) -> None:
+    def __init__(
+        self, store: Store, *, pages: Paginator[Program | Collection] | None = None,
+        owner_id: str | None = None,
+    ) -> None:
         self._store = store
-        self._program_pages = Paginator[Program]()
-        self._collection_pages = Paginator[Collection]()
+        self._pages = pages if pages is not None else Paginator[Program | Collection]()
+        self._owner_id = owner_id
 
     def list_programs(self, limit: int | None, cursor: str | None) -> tuple[tuple[Program, ...], str | None]:
-        with self._store.transaction():
-            if cursor is not None:
-                return self._program_pages.continue_page(cursor, limit)
-            return self._program_pages.first_page(self._store.list_programs(), limit or MAX_PAGE_SIZE)
+        scope = (self._owner_id, "programs")
+        if cursor is not None:
+            items, next_cursor = self._pages.continue_page(scope, cursor, limit)
+        else:
+            with self._store.transaction():
+                records = self._store.list_programs()
+            items, next_cursor = self._pages.first_page(scope, records, limit or MAX_PAGE_SIZE)
+        return cast(tuple[Program, ...], items), next_cursor
 
     def create_program(self, fields: ProgramWrite) -> Program:
-        with self._store.transaction():
+        with self._store.transaction(write=True):
             _require_unique_name(self._store.list_programs(), fields.name, "program")
             self._require_record_space()
             now = utc_timestamp()
@@ -77,7 +85,7 @@ class StorageService:
             self._find_program_at_revision(program_id, if_match)
 
     def update_program(self, program_id: str, if_match: str | None, fields: ProgramWrite) -> Program:
-        with self._store.transaction():
+        with self._store.transaction(write=True):
             program = self._find_program_at_revision(program_id, if_match)
             _require_unique_name(self._store.list_programs(), fields.name, "program", excluding=program_id)
             updated = replace(
@@ -92,7 +100,7 @@ class StorageService:
             return updated
 
     def delete_program(self, program_id: str, if_match: str | None) -> None:
-        with self._store.transaction():
+        with self._store.transaction(write=True):
             self._find_program_at_revision(program_id, if_match)
             self._store.remove_program(program_id)
 
@@ -110,13 +118,17 @@ class StorageService:
     def list_collections(
         self, limit: int | None, cursor: str | None
     ) -> tuple[tuple[Collection, ...], str | None]:
-        with self._store.transaction():
-            if cursor is not None:
-                return self._collection_pages.continue_page(cursor, limit)
-            return self._collection_pages.first_page(self._store.list_collections(), limit or MAX_PAGE_SIZE)
+        scope = (self._owner_id, "collections")
+        if cursor is not None:
+            items, next_cursor = self._pages.continue_page(scope, cursor, limit)
+        else:
+            with self._store.transaction():
+                records = self._store.list_collections()
+            items, next_cursor = self._pages.first_page(scope, records, limit or MAX_PAGE_SIZE)
+        return cast(tuple[Collection, ...], items), next_cursor
 
     def create_collection(self, fields: CollectionWrite) -> Collection:
-        with self._store.transaction():
+        with self._store.transaction(write=True):
             _require_unique_name(self._store.list_collections(), fields.name, "collection")
             self._require_record_space()
             now = utc_timestamp()
@@ -135,7 +147,7 @@ class StorageService:
     def update_collection(
         self, collection_id: str, if_match: str | None, fields: CollectionWrite
     ) -> Collection:
-        with self._store.transaction():
+        with self._store.transaction(write=True):
             collection = self._find_collection_at_revision(collection_id, if_match)
             _require_unique_name(
                 self._store.list_collections(), fields.name, "collection", excluding=collection_id,
@@ -151,12 +163,12 @@ class StorageService:
             return updated
 
     def delete_collection(self, collection_id: str, if_match: str | None) -> None:
-        with self._store.transaction():
+        with self._store.transaction(write=True):
             self._find_collection_at_revision(collection_id, if_match)
             self._store.remove_collection(collection_id)
 
     def append_case(self, collection_id: str, if_match: str | None, fields: CaseWrite) -> Collection:
-        with self._store.transaction():
+        with self._store.transaction(write=True):
             collection = self._find_collection_at_revision(collection_id, if_match)
             _require_unique_name(collection.cases, fields.name, "case")
             if len(collection.cases) >= MAX_CASES_PER_COLLECTION:
@@ -174,7 +186,7 @@ class StorageService:
     def update_case(
         self, collection_id: str, case_id: str, if_match: str | None, fields: CaseWrite
     ) -> Collection:
-        with self._store.transaction():
+        with self._store.transaction(write=True):
             collection, index = self._find_case_at_revision(collection_id, case_id, if_match)
             _require_unique_name(collection.cases, fields.name, "case", excluding=case_id)
             case = Case(case_id, fields.name, fields.source, fields.expected, fields.description)
@@ -182,7 +194,7 @@ class StorageService:
             return self._replace_cases(collection, cases)
 
     def delete_case(self, collection_id: str, case_id: str, if_match: str | None) -> Collection:
-        with self._store.transaction():
+        with self._store.transaction(write=True):
             collection, index = self._find_case_at_revision(collection_id, case_id, if_match)
             cases = collection.cases[:index] + collection.cases[index + 1:]
             return self._replace_cases(collection, cases)
