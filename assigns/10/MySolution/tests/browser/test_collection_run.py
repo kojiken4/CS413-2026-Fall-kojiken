@@ -1,51 +1,11 @@
 """Exercise collection runs against the packaged Assign07 service."""
 
-from multiprocessing import get_context
-
 from playwright.sync_api import expect
 
 from browser_support import StudioBrowserTestCase
-from studio_storage.studio import create_app
-
-
-def serve_lambda3(ready):
-    from werkzeug.serving import make_server
-
-    from runtime.assign07.MySolution.lambda_rpc.http import create_app as create_lambda3_app
-
-    with make_server("127.0.0.1", 0, create_lambda3_app(), threaded=True) as server:
-        with ready:
-            ready.send(server.server_port)
-        server.serve_forever()
-
-
-def stop_lambda3(process):
-    process.terminate()
-    process.join(5)
-    if process.is_alive():
-        process.kill()
-        process.join(5)
-    process.close()
 
 
 class CollectionRunTests(StudioBrowserTestCase):
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        context = get_context("spawn")
-        receive, send = context.Pipe(duplex=False)
-        with receive, send:
-            process = context.Process(target=serve_lambda3, args=(send,))
-            process.start()
-            cls.addClassCleanup(stop_lambda3, process)
-            send.close()
-            if not receive.poll(10):
-                raise RuntimeError("The packaged LAMBDA3 service did not start.")
-            cls.lambda3_port = receive.recv()
-
-    def make_app(self):
-        return create_app(lambda3_port=self.lambda3_port)
-
     def open_collection(self, page):
         page.get_by_role("link", name="Test collections", exact=True).click()
         page.get_by_label("Collection name").fill("Arithmetic")
@@ -107,7 +67,7 @@ class CollectionRunTests(StudioBrowserTestCase):
           const realFetch = window.fetch.bind(window);
           window.fetch = async (...args) => {
             const response = await realFetch(...args);
-            if (args[0] === "/studio/interpret") {
+            if (args[0] === "/rpc") {
               await new Promise((resolve) => { window.releaseCaseReply = resolve; });
             }
             return response;
@@ -136,7 +96,7 @@ class CollectionRunTests(StudioBrowserTestCase):
         self.open_collection(page)
         self.save_case(page, 2, "Offline", "if then", outcome="syntax")
         self.save_case(page, 3, "After failure", "6 * 7", outcome="value", value="42")
-        page.route("**/studio/interpret", lambda route: route.abort(), times=1)
+        page.route("**/rpc", lambda route: route.abort(), times=1)
         page.get_by_role("button", name="Run collection", exact=True).click()
         expect(page.locator("#run-status")).to_have_text("1 passed, 1 failed.")
         expect(page.locator("#run-results summary")).to_have_text(["Fail · Offline", "Pass · After failure"])

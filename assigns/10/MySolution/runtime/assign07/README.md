@@ -1,16 +1,17 @@
 # Packaged Assign07 runtime
 
-This directory contains an unchanged copy of `assigns/07/MySolution/lambda_rpc/`
-and the language implementation and libraries from `assigns/07/LAMBDA3/` at
-repository commit `08640bc4bdbeee33056607484acb0a3c561f59`. The original layout
-lets the RPC service locate LAMBDA3 and start its interpretation worker.
-The repository license is included.
+The language implementation, libraries, and original RPC service came from
+Assign07 at repository commit `08640bc4bdbeee33056607484acb0a3c561f59`. The
+original layout lets the RPC service locate LAMBDA3 and start its
+interpretation worker. The repository license is included.
 
-Run the RPC service in a separate terminal from the Assign09 `MySolution/`
-directory using the same Python environment as the studio.
+Run the studio, storage API, and RPC endpoint from the Assign10 `MySolution/`
+directory with the project dependencies installed.
 
 ```sh
-python -B -m flask --app runtime.assign07.MySolution.lambda_rpc.http:create_app run --host 127.0.0.1 --port 8000
+python -B -m flask --app studio_storage.studio:create_app run --host 127.0.0.1 --port 8001
 ```
 
-The studio forwards interpretation requests to `http://127.0.0.1:8000/rpc`.
+The studio calls `http://127.0.0.1:8001/rpc` directly. The route uses the
+Assign07 dispatcher and interpreter worker. See the [RPC contract](../../Assig07/RPC.md)
+for methods and limits.

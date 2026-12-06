@@ -16,7 +16,8 @@ function failure(message) {
 async function interpret(testCase) {
   const signal = AbortSignal.timeout(6_000);
   try {
-    const response = await fetch("/studio/interpret", {
+    const response = await fetch("/rpc", {
+      credentials: "omit",
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -27,7 +28,6 @@ async function interpret(testCase) {
       }),
       signal,
     });
-    if (response.status === 504) return failure(TIMEOUT_MESSAGE);
     if (!response.ok) return failure(`LAMBDA3 request failed (HTTP ${response.status}).`);
     const reply = await response.json();
     if (reply?.jsonrpc !== "2.0" || reply.id !== testCase.id ||
