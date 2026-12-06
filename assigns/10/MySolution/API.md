@@ -37,26 +37,48 @@ Passwords are NFC-normalized before hashing and comparison. New passwords
 must have 15–256 Unicode code points after normalization. Inputs exceeding
 256 code points before normalization are rejected before hashing. Unicode,
 printable characters and spaces are accepted without composition rules or
-truncation. A documented blocklist rejects common or context-specific choices.
-The Argon2id verifier records the work parameters with a unique salt, with a
-minimum of 19 MiB, two iterations, and one lane. The implementation will
-benchmark the selected work factor and upgrade eligible verifiers on sign-in.
-Registration, sign-in, and password change are throttled by action, using
-account-oriented pacing and temporary client limits. The account pacing
-does not permanently lock an account. Email verification, password reset,
-account recovery, MFA, and social login are outside the local account system.
+truncation. The classroom blocklist includes `123456789012345`,
+`1234567890123456`, `12345678901234567890`, `passwordpassword`,
+`password123456789`, `qwertyuiopasdfgh`, `letmeinletmeinletmein`, and
+`correct horse battery staple`. It also checks the username, `lambda-studio`,
+`lambdastudio`, `cs413`, and `boston university`. Comparisons ignore case and
+also reject repeats of blocked terms with separators or digits removed when
+the remaining term contains letters. Rejected choices receive `400` with
+guidance to choose a different password.
+
+The Argon2id verifier uses 19 MiB, two iterations, one lane, a fresh
+16-byte salt, and a 32-byte hash. It records those settings with each
+verifier and upgrades eligible older verifiers after successful sign-in.
+On the target macOS arm64 machine with Python 3.15 and argon2-cffi 25.1.0,
+12 sequential hash-and-verify pairs measured with a monotonic performance
+clock gave median times of 13.4 ms per hash and 13.5 ms per verification.
+At most four Argon2 operations run at once inside one application process.
+
+Registration, sign-in, and password change have separate fixed 60-second
+attempt windows. Each permits 30 attempts per direct client IP and returns
+`429` with `Retry-After` when exhausted. After five attempts in a window for
+the same normalized username, or account ID for password change, each
+additional attempt is delayed 250 ms. An account key alone cannot reject
+an attempt. The service ignores forwarded client addresses and keeps a
+bounded, process-local history. Email verification, password reset, account
+recovery, MFA, and social login are outside the local account system.
 
 ## Session cookies and CSRF
 
 The session cookie is `lambda_session` during explicitly configured loopback
 HTTP development and `__Host-lambda_session` over HTTPS. Cookies use
 `HttpOnly; SameSite=Lax; Path=/`, omit `Domain`, and include `Secure` over
-HTTPS. The server stores only a verifier of the opaque 256-bit session value.
+HTTPS. Configure the HTTP origin explicitly and bind the server to loopback
+for development. Loopback HTTP checks the direct peer address. The server
+stores only a verifier of the opaque 256-bit session value.
 Sessions expire after 30 minutes idle or 12 hours absolute, whichever comes
 first. Protected requests that pass authentication refresh idle activity
 without extending the absolute expiry. Restart invalidates every session.
 Sign-in rotates any existing session, sign-out revokes it, and password
-change revokes the other sessions and replaces the current session.
+change revokes the other sessions and replaces the current session. At
+most 1,024 live sessions and 1,024 anonymous contexts are kept per process.
+On exhaustion, creation evicts the oldest entry after dropping expired
+entries.
 
 The bootstrap validates the configured origin. If `Origin` is absent on a
 bootstrap GET, the server requires a same-origin browser signal, using an

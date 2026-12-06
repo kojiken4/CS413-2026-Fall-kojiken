@@ -610,7 +610,7 @@ paths:
             Cache-Control:
               $ref: '#/components/headers/NoStore'
         '400':
-          $ref: '#/components/responses/InvalidRequest'
+          $ref: '#/components/responses/PasswordValidation'
         '401':
           $ref: '#/components/responses/InvalidCredentials'
         '403':
@@ -1133,7 +1133,6 @@ components:
         username: *id004
         password: &id005
           type: string
-          minLength: 1
           maxLength: 256
           writeOnly: true
     Registration:
