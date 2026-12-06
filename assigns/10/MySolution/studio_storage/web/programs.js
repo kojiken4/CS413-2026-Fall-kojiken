@@ -1,4 +1,4 @@
-import { createProgram, getProgram, listPrograms, StorageError, updateProgram } from "./storage.js";
+import { createProgram, deleteProgram, getProgram, listPrograms, StorageError, updateProgram } from "./storage.js";
 
 const form = document.querySelector("#program-form");
 const fields = document.querySelector("#program-fields");
@@ -6,6 +6,7 @@ const inputs = [form.elements.name, form.elements.description, form.elements.sou
 const newButton = document.querySelector("#new-program");
 const refreshButton = document.querySelector("#refresh-programs");
 const saveButton = document.querySelector("#save-program");
+const deleteButton = document.querySelector("#delete-program");
 const reloadButton = document.querySelector("#reload-program");
 const list = document.querySelector("#program-list");
 const listStatus = document.querySelector("#program-list-status");
@@ -23,7 +24,7 @@ function readDraft() {
   return Object.fromEntries(inputs.map((input) => [input.name, input.value]));
 }
 
-function hasUnsavedEdits() {
+export function hasUnsavedEdits() {
   return inputs.some((input) => input.value !== baseline[input.name]);
 }
 
@@ -33,6 +34,8 @@ function renderStatus() {
   saveStatus.textContent = dirty ? "Unsaved changes" : savedStatus;
   saveStatus.classList.toggle("dirty", dirty);
   saveButton.disabled = conflict || (saved !== null && !dirty);
+  deleteButton.hidden = saved === null;
+  deleteButton.disabled = conflict;
 }
 
 function renderList() {
@@ -96,6 +99,7 @@ async function perform(action, { saving = false } = {}) {
   try {
     await action();
   } catch (error) {
+    if (error instanceof StorageError && error.code === "authentication_required") return;
     if (saving && error instanceof StorageError && error.code === "revision_conflict") {
       showConflict(true);
     } else {
@@ -107,7 +111,7 @@ async function perform(action, { saving = false } = {}) {
   }
 }
 
-async function refreshPrograms() {
+export async function refreshPrograms() {
   await perform(async () => {
     listStatus.textContent = "Loading saved programs…";
     try {
@@ -163,4 +167,12 @@ form.addEventListener("submit", (event) => {
   }, { saving: true });
 });
 
-void refreshPrograms();
+deleteButton.addEventListener("click", () => {
+  if (!saved || !window.confirm("Delete this saved program? Any edits to it will be discarded.")) return;
+  void perform(async () => {
+    const { program, etag } = saved;
+    await deleteProgram(program.id, etag);
+    programs = programs.filter((item) => item.id !== program.id);
+    populateEditor(null);
+  }, { saving: true });
+});

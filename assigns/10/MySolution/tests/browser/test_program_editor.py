@@ -19,7 +19,7 @@ class ProgramEditorTests(StudioBrowserTestCase):
     def test_save_reopen_and_reload_after_a_conflict(self):
         editor = self.authenticated_page()
         editor.goto(self.url)
-        expect(editor.get_by_text("Saved programs and collections survive an application restart.")).to_be_visible()
+        expect(editor.get_by_text("Saved programs and collections survive an application restart", exact=False)).to_be_visible()
         expect(editor.get_by_text("No programs saved yet.")).to_be_visible()
         self.fill_program(editor, "Arithmetic", "6 * 7")
         self.expect_status(editor, "Unsaved changes")

@@ -1,3 +1,7 @@
+import {
+  AuthError, checkSession, csrfForSession, currentSession, ensureSession, expireSession, rejectCsrf,
+} from "./auth.js";
+
 const BASE_URL = "/api/v1";
 
 export class StorageError extends Error {
@@ -11,10 +15,14 @@ function invalidResponse() {
   return new StorageError("invalid_response", "The storage service returned an invalid response.");
 }
 
-async function request(path, { method = "GET", fields, etag } = {}) {
+async function send(path, { method = "GET", fields, etag } = {}) {
   const headers = { Accept: "application/json" };
   if (fields !== undefined) headers["Content-Type"] = "application/json";
   if (etag !== undefined) headers["If-Match"] = etag;
+
+  const expected = currentSession();
+  const token = method === "GET" ? null : await csrfForSession(expected);
+  if (token) headers["X-CSRF-Token"] = token;
 
   let response;
   try {
@@ -23,10 +31,23 @@ async function request(path, { method = "GET", fields, etag } = {}) {
       headers,
       body: fields === undefined ? undefined : JSON.stringify(fields),
       cache: "no-store",
+      credentials: "same-origin",
     });
   } catch {
     throw new StorageError("network_error", "Could not reach the storage service. Try again when it is running.");
   }
+
+  if (response.status === 401) {
+    expireSession(expected);
+    throw new StorageError("authentication_required", "Sign in to continue.");
+  }
+  ensureSession(expected);
+  if (response.status === 403) {
+    rejectCsrf(expected, token);
+    await checkSession(expected);
+    throw new StorageError("csrf_failed", "The request could not be verified. Try again.");
+  }
+  if (response.status === 204) return;
 
   let data;
   try {
@@ -41,7 +62,18 @@ async function request(path, { method = "GET", fields, etag } = {}) {
     }
     throw new StorageError("http_error", `The storage request failed (HTTP ${response.status}).`);
   }
+  if (method === "GET") await checkSession(expected);
+  ensureSession(expected);
   return { data, etag: response.headers.get("ETag") };
+}
+
+async function request(path, options) {
+  try {
+    return await send(path, options);
+  } catch (error) {
+    if (error instanceof AuthError) throw new StorageError(error.code, error.message);
+    throw error;
+  }
 }
 
 async function listRecords(path, isRecord) {
@@ -104,6 +136,10 @@ export function createProgram(fields) {
 
 export function updateProgram(id, fields, etag) {
   return readRecord(`/programs/${encodeURIComponent(id)}`, "program", isProgram, { method: "PUT", fields, etag });
+}
+
+export async function deleteProgram(id, etag) {
+  await request(`/programs/${encodeURIComponent(id)}`, { method: "DELETE", etag });
 }
 
 function collectionPath(id) {

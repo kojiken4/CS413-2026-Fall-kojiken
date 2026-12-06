@@ -16,6 +16,8 @@ def create_app(*, database_path: Path | None = None, origin: str | None = None) 
     app.register_blueprint(rpc_routes)
 
     @app.get("/")
+    @app.get("/signin")
+    @app.get("/register")
     def index() -> Response:
         return send_from_directory(WEB_ROOT, "index.html")
 

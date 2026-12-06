@@ -105,6 +105,13 @@ no valid session receives `401`. After authentication, a failed Origin or
 CSRF check receives `403` before any library access. Missing or invalid
 pre-auth CSRF and Origin checks also receive `403`.
 
+The studio keeps unsaved program and case edits in the current tab while a
+session-expiry prompt is shown. Signing in to the same account restores the
+editor and its original revision. The user can retry the save explicitly.
+Signing in to a different account opens a fresh workspace. Refreshing or
+closing the tab discards unsaved state. A failed CSRF check leaves the draft
+intact and refreshes the token on the next attempted write.
+
 ## Library routes
 
 Every operation requires a valid session. POST, PUT, and DELETE additionally

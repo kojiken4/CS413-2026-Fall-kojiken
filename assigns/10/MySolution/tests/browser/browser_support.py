@@ -1,6 +1,5 @@
 """Run studio browser tests against a fresh loopback app and database."""
 
-import json
 import os
 from pathlib import Path
 from secrets import token_urlsafe
@@ -69,20 +68,4 @@ class StudioBrowserTestCase(TestCase):
             f"{self.url}/api/v1/auth/login", data=self.credentials, headers=headers,
         )
         self.assertEqual(login.status, 200)
-        token = json.dumps(login.json()["csrf_token"])
-        # Supply CSRF only for browser regression fixtures until the auth adapter
-        # is implemented. Real requests still go through the protected app.
-        page.context.add_init_script(rf"""(() => {{
-            const fetch = window.fetch.bind(window);
-            window.fetch = (path, options) => {{
-                const library = typeof path === "string" &&
-                    /^\/api\/v1\/(programs|collections)(\/|\?|$)/.test(path);
-                if (!library || !["POST", "PUT", "DELETE"].includes(options?.method)) {{
-                    return fetch(path, options);
-                }}
-                return fetch(path, {{
-                    ...options, headers: {{ ...options.headers, "X-CSRF-Token": {token} }},
-                }});
-            }};
-        }})();""")
         return page

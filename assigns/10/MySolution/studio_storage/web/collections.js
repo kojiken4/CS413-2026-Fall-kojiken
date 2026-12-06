@@ -162,6 +162,7 @@ async function perform(action, { notice = caseError, mutation = false } = {}) {
   try {
     await action();
   } catch (error) {
+    if (error instanceof StorageError && error.code === "authentication_required") return;
     if (mutation && error instanceof StorageError && error.code === "revision_conflict") {
       conflict = true;
     } else {
@@ -176,7 +177,7 @@ function confirmDiscard() {
   return !hasUnsavedEdits() || window.confirm("Discard the unsaved case changes?");
 }
 
-function refreshCollections() {
+export function refreshCollections() {
   return perform(async () => {
     listStatus.textContent = "Loading test collections…";
     try {
@@ -272,4 +273,6 @@ deleteButton.addEventListener("click", () => {
   }, { mutation: true });
 });
 
-void refreshCollections();
+export function hasUnsavedCollectionEdits() {
+  return collectionName.value.trim() !== "" || hasUnsavedEdits();
+}
