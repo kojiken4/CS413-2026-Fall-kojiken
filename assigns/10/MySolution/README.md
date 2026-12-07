@@ -5,6 +5,9 @@ test collections. Sign in to access your library. SQLite keeps accounts and
 saved records across restarts. The browser sends saved case snapshots to the
 packaged Assign07 LAMBDA3 service for execution.
 
+The [project explanation](EXPLANATION.md) and the [slides with speaker notes](Assign10-presentation.pptx)
+cover the design, LAMBDA3 trace, and test evidence.
+
 ## Setup and startup
 
 Use Python 3.12 or later. Run the commands from `assigns/10/MySolution/` or

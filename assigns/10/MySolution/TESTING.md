@@ -52,3 +52,21 @@ Assign10 and confirmed each checkpoint was ready before committing.
   Power-loss testing, browser runs other than installed macOS Chrome, and
   external or production deployment were outside this verification. HTTPS
   cookie flags were checked in Flask's HTTP test client.
+
+## Presentation evidence
+
+The focused verification run passed all 7 studio authentication browser
+tests and all 5 recovery tests. For the closure example in the explanation,
+the scanner and parser produced the documented tokens and AST. The real
+RPC service returned type `sint` and formatted value `42`. The generated
+Python and JavaScript programs each printed `42` when run locally.
+[LAMBDA3 trace](EXPLANATION.md#lambda3-source-to-result-trace)
+
+These commands reproduce the expiry and recovery checks with isolated
+databases. The expiry test advances the server clock and triggers a real
+HTTP `401`.
+
+```sh
+ASSIGN09_BROWSER_CHANNEL=chrome python -B -m unittest discover -s tests/browser -p test_studio_auth.py -k expired_session -v
+python -B -m unittest discover -s tests -p test_recovery.py -v
+```
