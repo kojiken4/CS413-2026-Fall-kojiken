@@ -30,6 +30,7 @@ when to move on to the next step.
 | Studio account workflows | Added the account forms and adapters, preserved same-account drafts through reauthentication, and exercised the real browser-to-LAMBDA3 flow. |
 | Backup and recovery | Added the recovery commands and tested online backup, restore validation, clean restart, and process termination before and after commit. |
 | Submission verification | Checked a standalone copy, compared the running routes with the API contract, and recorded setup and test results. |
+| Final report and presentation | Helped draft the project explanation and slides, revise the speaker notes, review my recording, and convert the video's embedded audio from AAC to MP3. |
 
 The work started from my existing Assign09 studio and packaged Assign07
 language implementation. My audit covered the REST and RPC contracts,
