@@ -4,7 +4,7 @@ This is the contract for the completed Assign10 application. The local
 application origin is `http://127.0.0.1:8001`. The studio, its authentication
 pages and assets (`/`, `/signin`, `/register`, and `/studio/...`), REST API,
 and Assign07 RPC share that origin. See [OpenAPI](openapi.yaml) for schemas
-and status codes and the [Assign07 RPC contract](Assig07/RPC.md) for the
+and status codes and the [Assign07 RPC contract](Assign07/RPC.md) for the
 separate public `POST /rpc` endpoint.
 
 `LAMBDA_STUDIO_ORIGIN` sets the exact application origin and defaults to

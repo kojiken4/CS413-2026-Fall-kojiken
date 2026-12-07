@@ -13,5 +13,5 @@ python -B -m flask --app studio_storage.studio:create_app run --host 127.0.0.1 -
 ```
 
 The studio calls `http://127.0.0.1:8001/rpc` directly. The route uses the
-Assign07 dispatcher and interpreter worker. See the [RPC contract](../../Assig07/RPC.md)
+Assign07 dispatcher and interpreter worker. See the [RPC contract](../../Assign07/RPC.md)
 for methods and limits.

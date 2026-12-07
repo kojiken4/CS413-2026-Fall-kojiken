@@ -739,7 +739,7 @@ paths:
         Interpretation has a two-second deadline per call.
       externalDocs:
         description: Assign07 JSON-RPC methods, schemas, limits and examples
-        url: Assig07/RPC.md
+        url: Assign07/RPC.md
       security: []
       requestBody:
         required: true

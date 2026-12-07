@@ -5,8 +5,9 @@ test collections. Sign in to access your library. SQLite keeps accounts and
 saved records across restarts. The browser sends saved case snapshots to the
 packaged Assign07 LAMBDA3 service for execution.
 
-The [project explanation](EXPLANATION.md) and the [slides with speaker notes](Assign10-presentation.pptx)
-cover the design, LAMBDA3 trace, and test evidence.
+The [project explanation](EXPLANATION.md), [slide deck with speaker notes](presentation/Assign10-presentation.pptx),
+and [video presentation](presentation/Assign10-presentation.mp4) cover the design,
+the walkthrough of a small LAMBDA3 example, and the test evidence.
 
 ## Setup and startup
 
@@ -42,7 +43,7 @@ local HTTP process. Interpretation uses a time-limited worker subprocess.
 The loopback app uses an HttpOnly, host-only, `SameSite=Lax` session cookie.
 HTTP authentication is limited to loopback. The origin configuration controls
 the cookie and CSRF checks. See [API.md](API.md), [OpenAPI](openapi.yaml), and the
-[Assign07 RPC contract](Assig07/RPC.md).
+[Assign07 RPC contract](Assign07/RPC.md).
 
 ## Try the studio
 
@@ -142,7 +143,7 @@ The REST API commits stored changes before returning success. The
 collection runner reads one saved revision, submits each case's captured
 source to JSON-RPC, and compares each response with its saved expectation.
 Each displayed result retains the case ID and source snapshot from that
-run. [API behavior](API.md) · [RPC behavior](Assig07/RPC.md)
+run. [API behavior](API.md) · [RPC behavior](Assign07/RPC.md)
 
 ## Database backup and recovery
 

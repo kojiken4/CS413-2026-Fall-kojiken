@@ -6,6 +6,11 @@ loopback. The versioned REST API owns accounts and the library. The public
 `POST /rpc` route runs the packaged Assign07 language pipeline. Its
 interpretation worker runs in a separate subprocess.
 
+The [slide deck with speaker notes](presentation/Assign10-presentation.pptx)
+and [video presentation](presentation/Assign10-presentation.mp4) accompany this
+report. The recording walks through `times(7)` from source to result and
+explains the test evidence.
+
 ## Components and the path of a save
 
 The browser's authentication adapter coordinates the forms, session status,
@@ -229,7 +234,7 @@ and the transport bounds the body and batch size. Parser errors use
 `-32010` with an available line and column, type errors use `-32011`, and
 interpretation timeouts use `-32012`. The trace returned
 `{"type":"sint","value":"42"}` through the real RPC service.
-[RPC contract](Assig07/RPC.md) ·
+[RPC contract](Assign07/RPC.md) ·
 [Dispatcher](runtime/assign07/MySolution/lambda_rpc/dispatcher.py) ·
 [Language service](runtime/assign07/MySolution/lambda_rpc/service.py)
 

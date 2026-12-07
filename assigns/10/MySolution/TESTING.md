@@ -55,6 +55,10 @@ Assign10 and confirmed each checkpoint was ready before committing.
 
 ## Presentation evidence
 
+The [slide deck with speaker notes](presentation/Assign10-presentation.pptx)
+and [video presentation](presentation/Assign10-presentation.mp4) explain the
+browser, recovery, and LAMBDA3 test results.
+
 The focused verification run passed all 7 studio authentication browser
 tests and all 5 recovery tests. For the closure example in the explanation,
 the scanner and parser produced the documented tokens and AST. The real
